@@ -78,7 +78,7 @@
   --graph-zone-emerald-fill: color-mix(in srgb, #10b981 18%, var(--color-graph-node-fill));
   --graph-zone-red-stroke: #dc2626;
   --graph-zone-red-fill: color-mix(in srgb, #ef4444 16%, var(--color-graph-node-fill));
-  --color-tree-icon: #14c9e1;
+  --color-tree-icon: #0e7490;
   --size-menubar: 35px;
   --font-ui: "Inter Variable", Inter, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;

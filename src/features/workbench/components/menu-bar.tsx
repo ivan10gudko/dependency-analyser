@@ -36,13 +36,6 @@ export function WorkbenchMenuBar({
           Close Project
         </MenuItem>
       </Menu>
-
-      <Menu label="File">
-        <MenuItem onSelect={() => void workspace.openProject()} disabled={workspace.isBusy}>
-          Open Project…
-        </MenuItem>
-      </Menu>
-
       <Menu label="View">
         <MenuItem
           checked={themePreference === "light"}
@@ -69,10 +62,6 @@ export function WorkbenchMenuBar({
         <MenuItem onSelect={onToggleRight}>
           {rightVisible ? "Hide" : "Show"} Secondary Side Bar
         </MenuItem>
-      </Menu>
-
-      <Menu label="Settings">
-        <MenuItem disabled>Settings (next iteration)</MenuItem>
       </Menu>
     </MenuBar>
   );
