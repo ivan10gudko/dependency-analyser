@@ -58,10 +58,12 @@ export function TabList({ children }: { children: ReactNode }) {
 
 export interface TabProps {
   id: string;
+  disabled?: boolean;
+  title?: string;
   children: ReactNode;
 }
 
-export function Tab({ id, children }: TabProps) {
+export function Tab({ id, disabled = false, title, children }: TabProps) {
   const { activeId, setActiveId, baseId } = useTabsContext();
   const selected = activeId === id;
 
@@ -73,7 +75,11 @@ export function Tab({ id, children }: TabProps) {
       aria-selected={selected}
       aria-controls={`${baseId}-panel-${id}`}
       className={cx("ui-tab", selected && "ui-tab--active")}
-      onClick={() => setActiveId(id)}
+      disabled={disabled}
+      title={title}
+      onClick={() => {
+        if (!disabled) setActiveId(id);
+      }}
     >
       {children}
     </button>

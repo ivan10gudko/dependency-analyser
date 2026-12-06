@@ -22,8 +22,10 @@ export function RightSidebar({
   onActiveTabChange,
 }: RightSidebarProps) {
   const { focusedModuleId, focusSource } = useGraphInteraction();
-  const { report } = useAnalysis();
+  const { report, selectedIssueId } = useAnalysis();
   const autoSwitchedForProject = useRef<string | null>(null);
+  const selectedIssue = report.issues.find((issue) => issue.id === selectedIssueId) ?? null;
+  const fileTabLocked = (selectedIssue?.moduleIds.length ?? 0) > 1;
 
   useEffect(() => {
     if (!workspace.analysis || workspace.loading !== "idle") return;
@@ -38,6 +40,10 @@ export function RightSidebar({
       onActiveTabChange("file");
     }
   }, [focusedModuleId, focusSource, onActiveTabChange]);
+
+  useEffect(() => {
+    if (fileTabLocked && activeTab === "file") onActiveTabChange("problems");
+  }, [fileTabLocked, activeTab, onActiveTabChange]);
 
   return (
     <Surface variant="sidebar" className="wb-side-panel wb-right-panel">
@@ -56,7 +62,17 @@ export function RightSidebar({
               </span>
             )}
           </Tab>
-          <Tab id="file">File</Tab>
+          <Tab
+            id="file"
+            disabled={fileTabLocked}
+            title={
+              fileTabLocked
+                ? "This problem involves several files. Open one of them from the problem details."
+                : undefined
+            }
+          >
+            File
+          </Tab>
           <Tab id="view">View</Tab>
           <Tab id="filters">Filters</Tab>
         </TabList>

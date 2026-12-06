@@ -38,9 +38,11 @@ export function GraphPanel({ workspace, sidebarTab }: GraphPanelProps) {
     expandedBarrelDirectories,
     locationColorByModuleId,
   } = useGraphInteraction();
-  const { issueHighlight } = useAnalysis();
+  const { issueHighlight, report, selectedIssueId } = useAnalysis();
   const onProblems = sidebarTab === "problems";
-  const showIssue = onProblems && issueHighlight != null;
+  const selectedIssue = report.issues.find((issue) => issue.id === selectedIssueId) ?? null;
+  const multiFileIssue = (selectedIssue?.moduleIds.length ?? 0) > 1;
+  const showIssue = issueHighlight != null && (onProblems || multiFileIssue);
 
   const filtersHidEverything =
     (workspace.dependencyGraph?.nodes.size ?? 0) > 0 &&

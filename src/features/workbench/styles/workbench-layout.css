@@ -1177,3 +1177,38 @@
 .wb-issue-card--error .wb-issue-card__message {
   color: color-mix(in srgb, var(--color-danger) 40%, var(--color-fg));
 }
+
+.wb-issue-detail {
+  margin: 0.75rem 0.75rem 0.35rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.wb-issue-detail .wb-inspector-section:last-child {
+  border-bottom: none;
+}
+
+.wb-issue-detail-message {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+
+.wb-issue-detail-hint {
+  margin: 0.55rem 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-fg-muted);
+}
+
+.wb-issue-edge-path {
+  display: block;
+  min-width: 0;
+  font-size: 11px;
+  color: var(--color-fg-muted);
+  font-family: var(--font-mono);
+  word-break: break-word;
+}

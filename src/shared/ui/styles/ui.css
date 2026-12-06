@@ -262,8 +262,13 @@
   cursor: pointer;
 }
 
-.ui-tab:hover {
+.ui-tab:hover:not(:disabled) {
   color: var(--color-fg);
+}
+
+.ui-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .ui-tab--active {

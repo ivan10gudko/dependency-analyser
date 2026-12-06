@@ -15,6 +15,7 @@ import { useGraphInteraction } from "../../graph-interaction";
 import { EmptyState, ScrollArea } from "../../../shared/ui";
 import type { ProjectWorkspace } from "../../project/types/workspace";
 
+import { IssueDetail } from "./issue-detail";
 import { LayerRulesField } from "./layer-rules-field";
 import { MaskField } from "./mask-field";
 
@@ -40,6 +41,7 @@ export function ProblemsPanel({ workspace }: ProblemsPanelProps) {
   const { moduleIds } = useGraphInteraction();
   const [filter, setFilter] = useState<SeverityFilter>("all");
 
+  const selectedIssue = report.issues.find((issue) => issue.id === selectedIssueId) ?? null;
   const visible = report.issues.filter(
     (issue) => filter === "all" || issue.severity === filter,
   );
@@ -84,6 +86,7 @@ export function ProblemsPanel({ workspace }: ProblemsPanelProps) {
       </div>
 
       <ScrollArea className="wb-panel-scroll">
+        {selectedIssue && <IssueDetail issue={selectedIssue} />}
         <details className="wb-issues-rules">
           <summary>Rules</summary>
           <div className="wb-issues-rules-body">
