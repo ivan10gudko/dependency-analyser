@@ -1,8 +1,8 @@
-import { isTauri } from "@tauri-apps/api/core";
-import { revealItemInDir } from "@tauri-apps/plugin-opener";
+import { useEffect, useState } from "react";
+import { invoke, isTauri } from "@tauri-apps/api/core";
 
 import { Button } from "../../../shared/ui";
-import { fileNameOf, joinPath } from "../../../lib/path";
+import { fileNameOf } from "../../../lib/path";
 import type { ModuleFileStats } from "../../project/module-file-stats";
 import type { ModuleId } from "../../project/types";
 
@@ -26,6 +26,11 @@ export function FileMetadataSection({
   fanInThreshold,
 }: FileMetadataSectionProps) {
   const canReveal = isTauri() && projectRootAbsolute != null;
+  const [revealError, setRevealError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRevealError(null);
+  }, [moduleId]);
 
   return (
     <section className="wb-inspector-section wb-file-metadata">
@@ -43,10 +48,16 @@ export function FileMetadataSection({
         variant="primary"
         size="sm"
         disabled={!canReveal}
-        onClick={() => void revealInFolder(projectRootAbsolute!, moduleId)}
+        onClick={() => {
+          void revealInFolder(moduleId).then(
+            () => setRevealError(null),
+            (error: unknown) => setRevealError(revealErrorMessage(error)),
+          );
+        }}
       >
         Reveal in folder
       </Button>
+      {revealError && <p className="wb-reveal-error">{revealError}</p>}
     </section>
   );
 }
@@ -86,7 +97,15 @@ function extensionOf(moduleId: string): string {
   return dot === -1 ? "" : moduleId.slice(dot);
 }
 
-async function revealInFolder(projectRoot: string, moduleId: ModuleId): Promise<void> {
-  const absolute = joinPath(projectRoot, moduleId);
-  await revealItemInDir(absolute);
+async function revealInFolder(moduleId: ModuleId): Promise<void> {
+  await invoke("reveal_project_file", { path: moduleId });
+}
+
+function revealErrorMessage(error: unknown): string {
+  if (typeof error === "string" && error.length > 0) return error;
+  if (error && typeof error === "object" && "message" in error) {
+    const message = error.message;
+    if (typeof message === "string" && message.length > 0) return message;
+  }
+  return "Could not reveal this file in its folder.";
 }

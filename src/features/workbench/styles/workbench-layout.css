@@ -465,6 +465,12 @@
   font-size: 11px;
 }
 
+.wb-reveal-error {
+  margin: 0.5rem 0 0;
+  font-size: 12px;
+  color: var(--color-danger, var(--color-fg-muted));
+}
+
 .wb-view-panel {
   display: flex;
   flex-direction: column;

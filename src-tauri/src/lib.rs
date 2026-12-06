@@ -1,4 +1,5 @@
 mod fs_scan;
+mod reveal;
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -35,6 +36,8 @@ enum Error {
     PathOutsideProject,
     #[error("path is not a file")]
     NotAFile,
+    #[error("{0}")]
+    Reveal(String),
 }
 
 /// JSON shape sent to the frontend when `invoke` fails.
@@ -49,6 +52,7 @@ enum ErrorKind {
     ProjectRootNotSet(String),
     PathOutsideProject(String),
     NotAFile(String),
+    Reveal(String),
 }
 
 impl Serialize for Error {
@@ -65,6 +69,7 @@ impl Serialize for Error {
             Self::ProjectRootNotSet => ErrorKind::ProjectRootNotSet(error_message),
             Self::PathOutsideProject => ErrorKind::PathOutsideProject(error_message),
             Self::NotAFile => ErrorKind::NotAFile(error_message),
+            Self::Reveal(_) => ErrorKind::Reveal(error_message),
         };
         error_kind.serialize(serializer)
     }
@@ -98,19 +103,24 @@ fn path_is_under_root(file: &Path, root: &Path) -> bool {
         .all(|(file_part, root_part)| file_part == root_part)
 }
 
-fn resolve_project_file(session: &ProjectSession, path: &str) -> Result<PathBuf, Error> {
+fn resolve_project_path(session: &ProjectSession, path: &str) -> Result<PathBuf, Error> {
     let root = project_root(session)?;
     let canonical_root = fs::canonicalize(&root)?;
-    let canonical_file = fs::canonicalize(path)?;
+    let candidate = reveal::project_candidate(&canonical_root, path);
+    let canonical_file = fs::canonicalize(&candidate)?;
 
     if !path_is_under_root(&canonical_file, &canonical_root) {
         return Err(Error::PathOutsideProject);
     }
 
+    Ok(canonical_file)
+}
+
+fn resolve_project_file(session: &ProjectSession, path: &str) -> Result<PathBuf, Error> {
+    let canonical_file = resolve_project_path(session, path)?;
     if !canonical_file.is_file() {
         return Err(Error::NotAFile);
     }
-
     Ok(canonical_file)
 }
 
@@ -139,6 +149,12 @@ async fn pick_project_folder(
 fn list_project_files(session: State<'_, ProjectSession>) -> Result<Vec<FileInfo>, Error> {
     let root = project_root(&session)?;
     Ok(collect_source_files(&root))
+}
+
+#[tauri::command]
+fn reveal_project_file(session: State<'_, ProjectSession>, path: String) -> Result<(), Error> {
+    let canonical = resolve_project_path(&session, &path)?;
+    reveal::reveal(&canonical).map_err(Error::Reveal)
 }
 
 #[tauri::command]
@@ -239,6 +255,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             pick_project_folder,
             list_project_files,
+            reveal_project_file,
             read_file,
             read_file_concurrently,
         ])
