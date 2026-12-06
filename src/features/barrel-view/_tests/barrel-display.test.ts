@@ -33,6 +33,94 @@ describe("detectBarrelFolders", () => {
       { importer: "src/app.ts", target: "src/ui/public.ts" },
     ]);
   });
+
+  it("hides subfolder files that are only imported from inside the barrel", () => {
+    const graph = graphFrom([
+      {
+        path: "src/features/configuration-analyser/index.ts",
+        dependencies: [
+          "src/features/configuration-analyser/model.ts",
+          "src/features/configuration-analyser/parsers/tsconfig.ts",
+        ],
+      },
+      {
+        path: "src/features/configuration-analyser/model.ts",
+        dependencies: ["src/features/configuration-analyser/parsers/tsconfig.ts"],
+      },
+      { path: "src/features/configuration-analyser/parsers/tsconfig.ts", dependencies: [] },
+      {
+        path: "src/features/configuration-analyser/parsers/typescript-config.ts",
+        dependencies: ["src/features/configuration-analyser/parsers/tsconfig.ts"],
+      },
+      { path: "src/app.ts", dependencies: ["src/features/configuration-analyser/index.ts"] },
+    ]);
+
+    const folders = detectBarrelFolders(graph);
+    const folder = folders.get("src/features/configuration-analyser");
+    expect(folder).toBeDefined();
+    expect([...folder!.hiddenModules].sort()).toEqual(
+      [
+        "src/features/configuration-analyser/index.ts",
+        "src/features/configuration-analyser/model.ts",
+        "src/features/configuration-analyser/parsers/tsconfig.ts",
+        "src/features/configuration-analyser/parsers/typescript-config.ts",
+      ].sort(),
+    );
+    expect([...folder!.exposedModules]).toEqual([]);
+
+    const display = buildBarrelDisplayGraph(graph, {
+      barrelViewEnabled: true,
+      expandedDirectories: new Set(),
+    });
+    const barrelId = toBarrelNodeId("src/features/configuration-analyser");
+    expect(display.nodes.has(barrelId)).toBe(true);
+    expect(display.nodes.has("src/features/configuration-analyser/parsers/tsconfig.ts")).toBe(
+      false,
+    );
+    expect(display.adjacencyList.get("src/app.ts")).toEqual(new Set([barrelId]));
+  });
+
+  it("keeps a subfolder file that is imported from outside the barrel", () => {
+    const graph = graphFrom([
+      {
+        path: "src/ui/index.ts",
+        dependencies: ["src/ui/internal/helper.ts"],
+      },
+      { path: "src/ui/internal/helper.ts", dependencies: [] },
+      { path: "src/app.ts", dependencies: ["src/ui/index.ts", "src/ui/internal/helper.ts"] },
+    ]);
+
+    const folders = detectBarrelFolders(graph);
+    const ui = folders.get("src/ui");
+    expect([...ui!.exposedModules]).toEqual(["src/ui/internal/helper.ts"]);
+    expect(ui!.deepImports).toEqual([
+      { importer: "src/app.ts", target: "src/ui/internal/helper.ts" },
+    ]);
+  });
+
+  it("leaves a nested barrel's files to that barrel", () => {
+    const graph = graphFrom([
+      { path: "src/ui/index.ts", dependencies: ["src/ui/button/index.ts"] },
+      { path: "src/ui/button/index.ts", dependencies: ["src/ui/button/Button.tsx"] },
+      { path: "src/ui/button/Button.tsx", dependencies: [] },
+      { path: "src/app.ts", dependencies: ["src/ui/index.ts"] },
+    ]);
+
+    const folders = detectBarrelFolders(graph);
+    expect([...folders.get("src/ui")!.hiddenModules]).toEqual(["src/ui/index.ts"]);
+    expect([...folders.get("src/ui/button")!.hiddenModules].sort()).toEqual(
+      ["src/ui/button/Button.tsx", "src/ui/button/index.ts"].sort(),
+    );
+
+    const display = buildBarrelDisplayGraph(graph, {
+      barrelViewEnabled: true,
+      expandedDirectories: new Set(),
+    });
+    const ui = toBarrelNodeId("src/ui");
+    const button = toBarrelNodeId("src/ui/button");
+    expect(display.nodes.has("src/ui/button/Button.tsx")).toBe(false);
+    expect(display.adjacencyList.get(ui)).toEqual(new Set([button]));
+  });
 });
 
 describe("buildBarrelDisplayGraph", () => {

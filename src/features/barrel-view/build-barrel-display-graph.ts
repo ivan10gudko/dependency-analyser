@@ -9,7 +9,7 @@ import {
   parentDirectoryOfFolder,
   toBarrelNodeId,
 } from "./barrel-node-id";
-import { detectBarrelFolders } from "./detect-barrel-folders";
+import { barrelFolderForModule, detectBarrelFolders } from "./detect-barrel-folders";
 import type { BarrelDisplayOptions, BarrelFolderInfo } from "./types";
 
 export function buildProxyToBarrelMap(
@@ -144,11 +144,9 @@ export function isModuleHiddenInBarrelView(
   options: BarrelDisplayOptions,
 ): boolean {
   if (!options.barrelViewEnabled) return false;
-  const barrels = detectBarrelFolders(graph);
-  const dir = directoryOf(moduleId);
-  const folder = barrels.get(dir);
+  const folder = barrelFolderForModule(moduleId, detectBarrelFolders(graph));
   if (!folder) return false;
-  if (options.expandedDirectories.has(dir)) return false;
+  if (options.expandedDirectories.has(folder.directory)) return false;
   return isInternalOnlyModule(moduleId, folder);
 }
 
@@ -159,9 +157,7 @@ export function resolveDisplayFocusModuleId(
 ): ModuleId {
   if (!options.barrelViewEnabled) return focusedModuleId;
 
-  const barrels = detectBarrelFolders(graph);
-  const dir = directoryOf(focusedModuleId);
-  const folder = barrels.get(dir);
+  const folder = barrelFolderForModule(focusedModuleId, detectBarrelFolders(graph));
   if (!folder) return focusedModuleId;
 
   if (focusedModuleId === folder.indexModuleId) {
@@ -169,7 +165,7 @@ export function resolveDisplayFocusModuleId(
   }
 
   if (
-    !options.expandedDirectories.has(dir) &&
+    !options.expandedDirectories.has(folder.directory) &&
     isInternalOnlyModule(focusedModuleId, folder)
   ) {
     return toBarrelNodeId(folder.directory);

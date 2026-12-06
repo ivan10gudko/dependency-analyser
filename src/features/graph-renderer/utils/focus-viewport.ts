@@ -4,7 +4,6 @@ import {
   type GraphFocusVisual,
 } from "../../graph-interaction/types";
 import type { LayoutRenderModel } from "../../hierarchical-graph-layout";
-import { directoryOf } from "../../../lib/path";
 
 import { computeLayoutBounds } from "./layout-bounds";
 import { parseViewBox, type ViewBoxRect } from "./view-box";
@@ -195,11 +194,21 @@ export function collectBarrelFolderNodeIds(
       ids.add(node.id);
       continue;
     }
-    if (barrelDir !== null && directoryOf(node.id) === barrelDir) {
+    if (barrelDir !== null && isNodeInBarrelFolder(node.id, barrelDir)) {
       ids.add(node.id);
     }
   }
   return ids;
+}
+
+function isNodeInBarrelFolder(nodeId: string, barrelDir: string): boolean {
+  const nestedFolder = barrelFolderFromNodeId(nodeId);
+  if (nestedFolder !== null) {
+    if (barrelDir === "") return nestedFolder.length > 0;
+    return nestedFolder === barrelDir || nestedFolder.startsWith(`${barrelDir}/`);
+  }
+  if (barrelDir === "") return true;
+  return nodeId.startsWith(`${barrelDir}/`);
 }
 
 export function resolveBarrelToggleTargetViewBox(

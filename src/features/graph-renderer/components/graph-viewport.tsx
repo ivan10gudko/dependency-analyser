@@ -542,6 +542,7 @@ export function GraphViewport({
             previousLayout: layout,
           };
           onToggleBarrelExpand(barrelNodeId);
+          if (!currentlyExpanded) onFocusBarrel?.(barrelNodeId);
         }
         return;
       }

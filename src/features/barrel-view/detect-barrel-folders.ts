@@ -18,13 +18,27 @@ export function detectBarrelFolders(
     byDirectory.set(dir, list);
   }
 
+  const indexByDirectory = new Map<string, NodeId>();
+  for (const [directory, modules] of byDirectory) {
+    const indexModuleId = findBarrelIndex(modules);
+    if (indexModuleId !== undefined) indexByDirectory.set(directory, indexModuleId);
+  }
+
+  const membersByBarrel = new Map<string, NodeId[]>();
+  for (const id of graph.nodes.keys()) {
+    const owner = nearestBarrelDirectory(directoryOf(id), indexByDirectory);
+    if (owner === undefined) continue;
+    const list = membersByBarrel.get(owner) ?? [];
+    list.push(id);
+    membersByBarrel.set(owner, list);
+  }
+
   const nodeIds = [...graph.nodes.keys()];
   const predecessors = predecessorsFromAdjacencyList(nodeIds, graph.adjacencyList);
   const folders = new Map<string, BarrelFolderInfo>();
 
-  for (const [directory, modules] of byDirectory) {
-    const indexModuleId = findBarrelIndex(modules);
-    if (indexModuleId === undefined) continue;
+  for (const [directory, indexModuleId] of indexByDirectory) {
+    const modules = membersByBarrel.get(directory) ?? [indexModuleId];
 
     const hiddenModules = new Set<ModuleId>();
     const exposedModules = new Set<ModuleId>();
@@ -72,6 +86,47 @@ function findBarrelIndex(modules: readonly NodeId[]): NodeId | undefined {
   return undefined;
 }
 
+export function barrelFolderForModule(
+  moduleId: ModuleId,
+  folders: ReadonlyMap<string, BarrelFolderInfo>,
+): BarrelFolderInfo | undefined {
+  let directory: string | null = directoryOf(moduleId);
+  while (directory !== null) {
+    const folder = folders.get(directory);
+    if (
+      folder &&
+      (folder.hiddenModules.has(moduleId) || folder.exposedModules.has(moduleId))
+    ) {
+      return folder;
+    }
+    directory = parentDirectory(directory);
+  }
+  return undefined;
+}
+
+function nearestBarrelDirectory(
+  startDirectory: string,
+  barrels: ReadonlyMap<string, NodeId>,
+): string | undefined {
+  let directory: string | null = startDirectory;
+  while (directory !== null) {
+    if (barrels.has(directory)) return directory;
+    directory = parentDirectory(directory);
+  }
+  return undefined;
+}
+
+function parentDirectory(directory: string): string | null {
+  if (directory === "") return null;
+  const slash = directory.lastIndexOf("/");
+  return slash < 0 ? "" : directory.slice(0, slash);
+}
+
+function isInsideDirectory(path: string, directory: string): boolean {
+  if (directory === "") return true;
+  return path === directory || path.startsWith(`${directory}/`);
+}
+
 function externalImportersOf(
   moduleId: NodeId,
   folderDirectory: string,
@@ -82,7 +137,7 @@ function externalImportersOf(
 
   const external: NodeId[] = [];
   for (const importer of preds) {
-    if (directoryOf(importer) !== folderDirectory) {
+    if (!isInsideDirectory(importer, folderDirectory)) {
       external.push(importer);
     }
   }
