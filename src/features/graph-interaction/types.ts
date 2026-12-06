@@ -79,6 +79,7 @@ export interface GraphInteractionValue {
   showTestFiles: boolean;
   folderMasks: readonly string[];
   fileMasks: readonly string[];
+  fileExceptions: readonly string[];
   moduleIds: readonly string[];
   locationColoringEnabled: boolean;
   locationAutoPresetsEnabled: boolean;
@@ -104,6 +105,8 @@ export interface GraphInteractionValue {
   removeFolderMask: (mask: string) => void;
   addFileMasks: (masks: readonly string[]) => void;
   removeFileMask: (mask: string) => void;
+  addFileExceptions: (masks: readonly string[]) => void;
+  removeFileException: (mask: string) => void;
   setLocationColoringEnabled: (enabled: boolean) => void;
   setLocationAutoPresetsEnabled: (enabled: boolean) => void;
   addLocationColorRule: (rule: LocationColorRule) => void;

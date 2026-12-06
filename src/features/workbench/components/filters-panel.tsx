@@ -11,12 +11,15 @@ export function FiltersPanel() {
     showTestFiles,
     folderMasks,
     fileMasks,
+    fileExceptions,
     moduleIds,
     setShowTestFiles,
     addFolderMasks,
     removeFolderMask,
     addFileMasks,
     removeFileMask,
+    addFileExceptions,
+    removeFileException,
   } = useGraphInteraction();
   const directories = useMemo(() => collectDirectories(moduleIds), [moduleIds]);
 
@@ -51,12 +54,23 @@ export function FiltersPanel() {
       />
       <MaskField
         label="Hidden files"
-        hint="A file mask hides matching module paths. An exact path hides that one file."
+        hint="A mask without / matches the file name in any folder, so *.model.ts hides every such file. A mask with / matches the full path; * stays inside one segment."
         placeholder="File mask or path"
         masks={fileMasks}
         paths={moduleIds}
         onAdd={addFileMasks}
         onRemove={removeFileMask}
+        matchFileName
+      />
+      <MaskField
+        label="Exceptions"
+        hint="A matching file stays visible when a hidden-file mask would remove it. index.ts keeps barrel folders that are only reached through their index."
+        placeholder="Exception, e.g. index.ts"
+        masks={fileExceptions}
+        paths={moduleIds}
+        onAdd={addFileExceptions}
+        onRemove={removeFileException}
+        matchFileName
       />
       </div>
     </ScrollArea>

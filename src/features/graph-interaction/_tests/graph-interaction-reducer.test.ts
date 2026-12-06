@@ -23,6 +23,7 @@ const baseState = (): GraphInteractionState => ({
   projectKey: null,
   folderMasks: [],
   fileMasks: [],
+  fileExceptions: [],
   locationColoringEnabled: false,
   locationAutoPresetsEnabled: true,
   locationColorRules: [],
@@ -162,15 +163,21 @@ describe("graphInteractionReducer filters", () => {
       type: "ADD_FILE_MASKS",
       masks: ["src/main.ts"],
     });
-    expect(withFiles.folderMasks).toEqual(["src/legacy", "**/__tests__"]);
-    expect(withFiles.fileMasks).toEqual(["src/main.ts"]);
+    const withExceptions = graphInteractionReducer(withFiles, {
+      type: "ADD_FILE_EXCEPTIONS",
+      masks: [" index.ts ", "index.ts"],
+    });
+    expect(withExceptions.folderMasks).toEqual(["src/legacy", "**/__tests__"]);
+    expect(withExceptions.fileMasks).toEqual(["src/main.ts"]);
+    expect(withExceptions.fileExceptions).toEqual(["index.ts"]);
 
-    const otherProject = graphInteractionReducer(withFiles, {
+    const otherProject = graphInteractionReducer(withExceptions, {
       type: "RESET",
       projectKey: "/other",
     });
     expect(otherProject.folderMasks).toEqual([]);
     expect(otherProject.fileMasks).toEqual([]);
+    expect(otherProject.fileExceptions).toEqual([]);
 
     const reopened = graphInteractionReducer(otherProject, {
       type: "RESET",
@@ -178,6 +185,7 @@ describe("graphInteractionReducer filters", () => {
     });
     expect(reopened.folderMasks).toEqual(["src/legacy", "**/__tests__"]);
     expect(reopened.fileMasks).toEqual(["src/main.ts"]);
+    expect(reopened.fileExceptions).toEqual(["index.ts"]);
   });
 
   it("removes a mask and ignores a duplicate add", () => {

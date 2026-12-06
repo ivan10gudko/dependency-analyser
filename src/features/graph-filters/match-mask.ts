@@ -1,7 +1,13 @@
+import { fileNameOf } from "../../lib/path";
+
 const GLOB_PATTERN = /[*?]/;
 
 export function containsGlob(mask: string): boolean {
   return GLOB_PATTERN.test(mask);
+}
+
+export function isFileNameMask(mask: string): boolean {
+  return !mask.includes("/");
 }
 
 export function maskToRegExp(mask: string): RegExp {
@@ -41,17 +47,22 @@ export function pathMatchesMask(mask: string, path: string): boolean {
   return maskToRegExp(mask).test(path);
 }
 
+export function fileMatchesMask(mask: string, path: string): boolean {
+  const target = isFileNameMask(mask) ? fileNameOf(path) : path;
+  return pathMatchesMask(mask, target);
+}
+
 export function searchPaths(
   paths: readonly string[],
   query: string,
   limit = 12,
+  match: (mask: string, path: string) => boolean = pathMatchesMask,
 ): string[] {
   const trimmed = query.trim();
   if (!trimmed || limit <= 0) return [];
 
   if (containsGlob(trimmed)) {
-    const pattern = maskToRegExp(trimmed);
-    return paths.filter((path) => pattern.test(path)).slice(0, limit);
+    return paths.filter((path) => match(trimmed, path)).slice(0, limit);
   }
 
   const needle = trimmed.toLowerCase();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pathMatchesMask, searchPaths } from "../match-mask";
+import { fileMatchesMask, pathMatchesMask, searchPaths } from "../match-mask";
 
 describe("pathMatchesMask", () => {
   it("treats a path without wildcards as an exact mask", () => {
@@ -29,6 +29,22 @@ describe("pathMatchesMask", () => {
   });
 });
 
+describe("fileMatchesMask", () => {
+  it("matches a slash-free mask against the file name in any folder", () => {
+    expect(fileMatchesMask("*.test.ts", "foo.test.ts")).toBe(true);
+    expect(fileMatchesMask("*.test.ts", "src/a/foo.test.ts")).toBe(true);
+    expect(fileMatchesMask("*.model.ts", "src/entities/user/user.model.ts")).toBe(true);
+    expect(fileMatchesMask("*.model.ts", "src/entities/user/user.ts")).toBe(false);
+    expect(fileMatchesMask("user.model.ts", "src/entities/user/user.model.ts")).toBe(true);
+  });
+
+  it("keeps a mask with a slash anchored to the full path", () => {
+    expect(fileMatchesMask("src/*.model.ts", "src/user.model.ts")).toBe(true);
+    expect(fileMatchesMask("src/*.model.ts", "src/entities/user.model.ts")).toBe(false);
+    expect(fileMatchesMask("**/*.model.ts", "src/entities/user.model.ts")).toBe(true);
+  });
+});
+
 describe("searchPaths", () => {
   const paths = ["src/app.ts", "src/features/workbench/panel.tsx", "lib/path.ts"];
 
@@ -38,6 +54,13 @@ describe("searchPaths", () => {
 
   it("matches a glob query and caps the result", () => {
     expect(searchPaths(paths, "src/**", 1)).toEqual(["src/app.ts"]);
+  });
+
+  it("can match a slash-free glob against file names", () => {
+    expect(searchPaths(paths, "*.ts", 12, fileMatchesMask)).toEqual([
+      "src/app.ts",
+      "lib/path.ts",
+    ]);
   });
 
   it("returns nothing for a blank query", () => {

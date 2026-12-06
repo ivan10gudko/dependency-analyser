@@ -5,6 +5,8 @@ export {
   maskToRegExp,
   mergeMasks,
   normalizeMasks,
+  fileMatchesMask,
+  isFileNameMask,
   pathMatchesMask,
   searchPaths,
 } from "./match-mask";

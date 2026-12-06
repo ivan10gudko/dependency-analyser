@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
-import { searchPaths } from "../../graph-filters";
+import { fileMatchesMask, pathMatchesMask, searchPaths } from "../../graph-filters";
 
 const SUGGESTION_LIMIT = 12;
 
@@ -20,6 +20,7 @@ export interface MaskFieldProps {
   paths: readonly string[];
   onAdd: (masks: readonly string[]) => void;
   onRemove: (mask: string) => void;
+  matchFileName?: boolean;
 }
 
 export function MaskField({
@@ -30,6 +31,7 @@ export function MaskField({
   paths,
   onAdd,
   onRemove,
+  matchFileName = false,
 }: MaskFieldProps) {
   const inputId = useId();
   const listId = useId();
@@ -39,8 +41,14 @@ export function MaskField({
   const [menuStyle, setMenuStyle] = useState<CSSProperties>({});
   const trimmed = query.trim();
   const shown = useMemo(
-    () => searchPaths(paths, trimmed, SUGGESTION_LIMIT),
-    [paths, trimmed],
+    () =>
+      searchPaths(
+        paths,
+        trimmed,
+        SUGGESTION_LIMIT,
+        matchFileName ? fileMatchesMask : pathMatchesMask,
+      ),
+    [matchFileName, paths, trimmed],
   );
   const maskAlreadyAdded = trimmed.length > 0 && masks.includes(trimmed);
   const canAddMask = trimmed.length > 0 && !maskAlreadyAdded;

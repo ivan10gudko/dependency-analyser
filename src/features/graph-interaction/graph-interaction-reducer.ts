@@ -46,6 +46,7 @@ export interface GraphInteractionState {
   projectKey: string | null;
   folderMasks: string[];
   fileMasks: string[];
+  fileExceptions: string[];
   locationColoringEnabled: boolean;
   locationAutoPresetsEnabled: boolean;
   locationColorRules: LocationColorRule[];
@@ -66,6 +67,8 @@ export type GraphInteractionAction =
   | { type: "REMOVE_FOLDER_MASK"; mask: string }
   | { type: "ADD_FILE_MASKS"; masks: readonly string[] }
   | { type: "REMOVE_FILE_MASK"; mask: string }
+  | { type: "ADD_FILE_EXCEPTIONS"; masks: readonly string[] }
+  | { type: "REMOVE_FILE_EXCEPTION"; mask: string }
   | { type: "SET_LOCATION_COLORING"; enabled: boolean }
   | { type: "SET_LOCATION_AUTO_PRESETS"; enabled: boolean }
   | { type: "ADD_LOCATION_COLOR_RULE"; rule: LocationColorRule }
@@ -240,36 +243,54 @@ function setLocationPresetEnabled(
   return [...current, presetId];
 }
 
-export function loadStoredGraphFilters(projectKey: string | null): {
+interface StoredGraphFilters {
   folderMasks: string[];
   fileMasks: string[];
-} {
-  if (!projectKey) return { folderMasks: [], fileMasks: [] };
+  fileExceptions: string[];
+}
+
+const EMPTY_GRAPH_FILTERS: StoredGraphFilters = {
+  folderMasks: [],
+  fileMasks: [],
+  fileExceptions: [],
+};
+
+export function loadStoredGraphFilters(projectKey: string | null): StoredGraphFilters {
+  if (!projectKey) return EMPTY_GRAPH_FILTERS;
   try {
     const raw = localStorage.getItem(filtersStorageKey(projectKey));
-    if (!raw) return { folderMasks: [], fileMasks: [] };
+    if (!raw) return EMPTY_GRAPH_FILTERS;
     const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object") return { folderMasks: [], fileMasks: [] };
-    const record = parsed as { folderMasks?: unknown; fileMasks?: unknown };
+    if (!parsed || typeof parsed !== "object") return EMPTY_GRAPH_FILTERS;
+    const record = parsed as {
+      folderMasks?: unknown;
+      fileMasks?: unknown;
+      fileExceptions?: unknown;
+    };
     return {
       folderMasks: normalizeMasks(stringList(record.folderMasks)),
       fileMasks: normalizeMasks(stringList(record.fileMasks)),
+      fileExceptions: normalizeMasks(stringList(record.fileExceptions)),
     };
   } catch {
-    return { folderMasks: [], fileMasks: [] };
+    return EMPTY_GRAPH_FILTERS;
   }
 }
 
-function persistGraphFilters(
-  projectKey: string | null,
-  folderMasks: readonly string[],
-  fileMasks: readonly string[],
-): void {
+function persistGraphFilters(projectKey: string | null, filters: StoredGraphFilters): void {
   if (!projectKey) return;
-  writeStringSetting(
-    filtersStorageKey(projectKey),
-    JSON.stringify({ folderMasks, fileMasks }),
-  );
+  writeStringSetting(filtersStorageKey(projectKey), JSON.stringify(filters));
+}
+
+function storedFilters(
+  state: GraphInteractionState,
+  patch: Partial<StoredGraphFilters>,
+): StoredGraphFilters {
+  return {
+    folderMasks: patch.folderMasks ?? state.folderMasks,
+    fileMasks: patch.fileMasks ?? state.fileMasks,
+    fileExceptions: patch.fileExceptions ?? state.fileExceptions,
+  };
 }
 
 function filtersStorageKey(projectKey: string): string {
@@ -348,26 +369,38 @@ export function graphInteractionReducer(
     case "ADD_FOLDER_MASKS": {
       const folderMasks = mergeMasks(state.folderMasks, action.masks);
       if (sameMasks(state.folderMasks, folderMasks)) return state;
-      persistGraphFilters(state.projectKey, folderMasks, state.fileMasks);
+      persistGraphFilters(state.projectKey, storedFilters(state, { folderMasks }));
       return { ...state, folderMasks };
     }
     case "REMOVE_FOLDER_MASK": {
       if (!state.folderMasks.includes(action.mask)) return state;
       const folderMasks = state.folderMasks.filter((mask) => mask !== action.mask);
-      persistGraphFilters(state.projectKey, folderMasks, state.fileMasks);
+      persistGraphFilters(state.projectKey, storedFilters(state, { folderMasks }));
       return { ...state, folderMasks };
     }
     case "ADD_FILE_MASKS": {
       const fileMasks = mergeMasks(state.fileMasks, action.masks);
       if (sameMasks(state.fileMasks, fileMasks)) return state;
-      persistGraphFilters(state.projectKey, state.folderMasks, fileMasks);
+      persistGraphFilters(state.projectKey, storedFilters(state, { fileMasks }));
       return { ...state, fileMasks };
     }
     case "REMOVE_FILE_MASK": {
       if (!state.fileMasks.includes(action.mask)) return state;
       const fileMasks = state.fileMasks.filter((mask) => mask !== action.mask);
-      persistGraphFilters(state.projectKey, state.folderMasks, fileMasks);
+      persistGraphFilters(state.projectKey, storedFilters(state, { fileMasks }));
       return { ...state, fileMasks };
+    }
+    case "ADD_FILE_EXCEPTIONS": {
+      const fileExceptions = mergeMasks(state.fileExceptions, action.masks);
+      if (sameMasks(state.fileExceptions, fileExceptions)) return state;
+      persistGraphFilters(state.projectKey, storedFilters(state, { fileExceptions }));
+      return { ...state, fileExceptions };
+    }
+    case "REMOVE_FILE_EXCEPTION": {
+      if (!state.fileExceptions.includes(action.mask)) return state;
+      const fileExceptions = state.fileExceptions.filter((mask) => mask !== action.mask);
+      persistGraphFilters(state.projectKey, storedFilters(state, { fileExceptions }));
+      return { ...state, fileExceptions };
     }
     case "SET_LOCATION_COLORING":
       if (state.locationColoringEnabled === action.enabled) return state;
@@ -425,6 +458,7 @@ export function graphInteractionReducer(
         projectKey,
         folderMasks: filters.folderMasks,
         fileMasks: filters.fileMasks,
+        fileExceptions: filters.fileExceptions,
         locationColoringEnabled: state.locationColoringEnabled,
         locationAutoPresetsEnabled: state.locationAutoPresetsEnabled,
         locationColorRules,
@@ -457,6 +491,7 @@ export function createInitialGraphInteractionState(): GraphInteractionState {
     projectKey: null,
     folderMasks: [],
     fileMasks: [],
+    fileExceptions: [],
     locationColoringEnabled: loadStoredLocationColoringEnabled(),
     locationAutoPresetsEnabled: loadStoredLocationAutoPresetsEnabled(),
     locationColorRules: [],

@@ -77,6 +77,56 @@ describe("excludeModules", () => {
     expect(filtered.nodes.has("src/app.ts")).toBe(true);
   });
 
+  it("hides files in any folder when the mask has no slash", () => {
+    const filtered = excludeModules(source, {
+      showTestFiles: true,
+      folderMasks: [],
+      fileMasks: ["*.test.ts", "*.tsx"],
+    });
+
+    expect(filtered.nodes.has("src/util.test.ts")).toBe(false);
+    expect(filtered.nodes.has("src/button.test.tsx")).toBe(false);
+    expect(filtered.nodes.has("src/features/workbench/panel.tsx")).toBe(false);
+    expect(filtered.nodes.has("src/legacy.test.js")).toBe(true);
+    expect(filtered.nodes.has("src/app.ts")).toBe(true);
+  });
+
+  it("keeps a file that matches an exception even when a hide mask matches it", () => {
+    const sourceWithBarrel = graph({
+      "src/app.tsx": ["src/shared/index.ts", "src/shared/button.tsx"],
+      "src/shared/index.ts": ["src/shared/lib.ts"],
+      "src/shared/lib.ts": [],
+      "src/shared/button.tsx": [],
+      "src/pages/home.tsx": [],
+    });
+    const filtered = excludeModules(sourceWithBarrel, {
+      showTestFiles: true,
+      folderMasks: [],
+      fileMasks: ["*.ts"],
+      fileExceptions: ["index.ts"],
+    });
+
+    expect(filtered.nodes.has("src/shared/index.ts")).toBe(true);
+    expect(filtered.nodes.has("src/shared/lib.ts")).toBe(false);
+    expect(filtered.nodes.has("src/shared/button.tsx")).toBe(true);
+    expect(filtered.nodes.has("src/app.tsx")).toBe(true);
+    expect(filtered.adjacencyList.get("src/app.tsx")).toEqual(
+      new Set(["src/shared/index.ts", "src/shared/button.tsx"]),
+    );
+    expect(filtered.adjacencyList.get("src/shared/index.ts")).toEqual(new Set());
+  });
+
+  it("still hides an excepted file when its folder is hidden", () => {
+    const filtered = excludeModules(source, {
+      showTestFiles: true,
+      folderMasks: ["src/features/workbench"],
+      fileMasks: [],
+      fileExceptions: ["*.tsx"],
+    });
+
+    expect(filtered.nodes.has("src/features/workbench/panel.tsx")).toBe(false);
+  });
+
   it("hides only the file matched by a file mask and drops edges to it", () => {
     const filtered = excludeModules(source, {
       showTestFiles: true,

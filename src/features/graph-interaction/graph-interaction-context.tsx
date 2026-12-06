@@ -83,8 +83,15 @@ export function GraphInteractionProvider({
       showTestFiles: state.showTestFiles,
       folderMasks: state.folderMasks,
       fileMasks: state.fileMasks,
+      fileExceptions: state.fileExceptions,
     });
-  }, [dependencyGraph, state.showTestFiles, state.folderMasks, state.fileMasks]);
+  }, [
+    dependencyGraph,
+    state.showTestFiles,
+    state.folderMasks,
+    state.fileMasks,
+    state.fileExceptions,
+  ]);
 
   const displayGraph = useMemo<ModuleDependencyGraph | null>(() => {
     if (!filteredGraph) return null;
@@ -246,6 +253,16 @@ export function GraphInteractionProvider({
     [],
   );
 
+  const addFileExceptions = useCallback(
+    (masks: readonly string[]) => dispatch({ type: "ADD_FILE_EXCEPTIONS", masks }),
+    [],
+  );
+
+  const removeFileException = useCallback(
+    (mask: string) => dispatch({ type: "REMOVE_FILE_EXCEPTION", mask }),
+    [],
+  );
+
   const setLocationColoringEnabled = useCallback(
     (enabled: boolean) => dispatch({ type: "SET_LOCATION_COLORING", enabled }),
     [],
@@ -290,6 +307,7 @@ export function GraphInteractionProvider({
       showTestFiles: state.showTestFiles,
       folderMasks: state.folderMasks,
       fileMasks: state.fileMasks,
+      fileExceptions: state.fileExceptions,
       moduleIds,
       locationColoringEnabled: state.locationColoringEnabled,
       locationAutoPresetsEnabled: state.locationAutoPresetsEnabled,
@@ -315,6 +333,8 @@ export function GraphInteractionProvider({
       removeFolderMask,
       addFileMasks,
       removeFileMask,
+      addFileExceptions,
+      removeFileException,
       setLocationColoringEnabled,
       setLocationAutoPresetsEnabled,
       addLocationColorRule,
@@ -334,6 +354,7 @@ export function GraphInteractionProvider({
       state.showTestFiles,
       state.folderMasks,
       state.fileMasks,
+      state.fileExceptions,
       state.locationColoringEnabled,
       state.locationAutoPresetsEnabled,
       state.locationColorRules,
@@ -359,6 +380,8 @@ export function GraphInteractionProvider({
       removeFolderMask,
       addFileMasks,
       removeFileMask,
+      addFileExceptions,
+      removeFileException,
       setLocationColoringEnabled,
       setLocationAutoPresetsEnabled,
       addLocationColorRule,
