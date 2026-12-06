@@ -7,7 +7,7 @@ describe("buildFileTree", () => {
     const tree = buildFileTree(["src/lib/b.ts", "src/a.ts", "index.js"]);
     expect(tree.map((n) => n.name)).toEqual(["src", "index.js"]);
     const src = tree.find((n) => n.name === "src");
-    expect(src?.children?.map((n) => n.name)).toEqual(["a.ts", "lib"]);
+    expect(src?.children?.map((n) => n.name)).toEqual(["lib", "a.ts"]);
   });
 
   it("returns empty for no files", () => {

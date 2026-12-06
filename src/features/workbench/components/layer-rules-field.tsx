@@ -73,9 +73,10 @@ export function LayerRulesField({
     setOverIndex(null);
   }
 
-  function handleDrop(targetIndex: number) {
-    if (dragIndex === null) return;
-    onChange(reorderLayers(layers, dragIndex, targetIndex));
+  function handleDrop(targetIndex: number, event: DragEvent<HTMLDivElement>) {
+    const from = Number(event.dataTransfer.getData("text/plain"));
+    if (!Number.isInteger(from) || from < 0 || from >= layers.length) return;
+    onChange(reorderLayers(layers, from, targetIndex));
     finishDrag();
   }
 
@@ -114,7 +115,7 @@ export function LayerRulesField({
                 }}
                 onDrop={(event: DragEvent<HTMLDivElement>) => {
                   event.preventDefault();
-                  handleDrop(index);
+                  handleDrop(index, event);
                 }}
               >
                 <button
